@@ -29,22 +29,21 @@ function renderHistory(){const h=store.get(),el=$('#history');$('#clearHist').hi
 const qs=new URLSearchParams(location.search);
 let seedBase=+qs.get('seed')||0;
 if(qs.get('r'))$('#nameRed').value=qs.get('r');if(qs.get('b'))$('#nameBlue').value=qs.get('b');
-if(seedBase)$('#shareNote').textContent='Shared board loaded: you will get exactly the same coaches and boards as whoever sent you this link.';
 $('#dataInfo').textContent=`Data built ${D.meta.built}: ${D.players.length} players, ${D.clubs.length} clubs, ${D.nations.length} nations, ${D.coaches.length} head coaches, ${D.honours.length} achievements.`;
-$$('input[name=mode]').forEach(i=>i.onchange=()=>{const v=$('input[name=mode]:checked').value;$('#diffWrap').hidden=v!=='cpu';const o=v==='online';$('#nameBlue').closest('label').hidden=o;$('#swap').hidden=o;$('#onlineHelp').hidden=!o;$('#btnGo').textContent=o?'Create invite link':'Kick off';$('#btnShare').hidden=o});
+$$('input[name=mode]').forEach(i=>i.onchange=()=>{const v=$('input[name=mode]:checked').value;$('#diffWrap').hidden=v!=='cpu';const o=v==='online';$('#nameBlue').closest('label').hidden=o;$('#swap').hidden=o;$('#onlineHelp').hidden=!o;$('#btnGo').textContent=o?'Create invite link':'Kick off'});
 $('#swap').onclick=()=>{const a=$('#nameRed'),b=$('#nameBlue');[a.value,b.value]=[b.value,a.value]};
-$('#btnShare').onclick=async()=>{const s=seedBase||Math.floor(Math.random()*1e9);const u=new URL(location.href);u.search='';u.searchParams.set('seed',s);if($('#nameRed').value)u.searchParams.set('r',$('#nameRed').value);if($('#nameBlue').value)u.searchParams.set('b',$('#nameBlue').value);
-  try{await navigator.clipboard.writeText(u.href);$('#shareNote').textContent='Link copied. Anyone opening it gets the same coaches and boards.'}catch{$('#shareNote').textContent=u.href}};
 $('#clearHist').onclick=()=>{store.clear();renderHistory()};
 $('#btnText').onclick=()=>{const c=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs'))||16;document.documentElement.style.setProperty('--fs',(c>=22?16:c+2)+'px')};
 $('#btnRules').onclick=rules;
 $('#btnMenu').onclick=async()=>{if(await modal('Leave match?','<p>The current match will be abandoned.</p>',[['Keep playing',false],['Leave',true,true]])){NET.send({t:'bye'});location.href=location.pathname}};
 function rules(){modal('How to play',`<div class="rules">
+<h4>Three ways to play</h4><p><b>Two players</b> share one screen and take turns. <b>Versus computer</b> lets you play on your own at Easy, Normal or Hard. <b>Friend online</b> lets you play someone on another device: you create an invite link, they open it, and you kick off together.</p>
 <h4>Goal</h4><p>Build a chain of footballers from your captain on your side to your rival's side of the board. Reaching any gold cell on the far side, or touching your rival's chain, wins the game.</p>
-<h4>Your move</h4><ul><li>Press a chip: <b>Club</b>, <b>Country</b>, <b>Managed by</b> or <b>Achievement</b>.</li><li>Type and pick the name that links your latest player to a neighbour, then click that neighbour.</li><li>Right: the cell turns your colour. Wrong: you miss your turn.</li><li>Chips are never used up: you and your rival can choose the same club, country, manager or achievement as often as you like.</li><li>Only wins count for achievements. Runners-up do not. Only senior international caps count. Managers must have been head coach.</li><li>Not sure? Press <b>Show a link</b>, then click a neighbouring player. The game shows one valid chip for that pair, but adds a pentagon marked <b>H</b> to your scales. You can then still make your move.</li><li>Fizzing: when your latest player is one cell away from the rival chain or gold zone, your chain fizzes and you get another go straight away, to try to take over. If you get it wrong, the turn passes to your rival as normal.</li><li>Stuck? Go back a cell and miss a turn.</li></ul>
+<h4>Your move</h4><ul><li>Press a chip: <b>Club</b>, <b>Country</b>, <b>Managed by</b> or <b>Achievement</b>.</li><li>Type and pick the name that links your latest player to a neighbour, then click that neighbour.</li><li>Right: the cell turns your colour. Wrong: you miss your turn.</li><li>Chips are never used up: you and your rival can choose the same club, country, manager or achievement as often as you like.</li><li>Only wins count for achievements. Runners-up do not. Only senior international caps count. Managers must have been head coach for at least 60 days.</li><li>Not sure? Press <b>Show a link</b>, then click a neighbouring player. The game shows one valid chip for that pair, but adds a pentagon marked <b>H</b> to your scales. You can then still make your move.</li><li>Fizzing: when your latest player is one cell away from the rival chain or gold zone, your chain fizzes and you get another go straight away, to try to take over. If you get it wrong, the turn passes to your rival as normal.</li><li>Stuck? Go back a cell and miss a turn.</li></ul>
 <h4>Fizz</h4><p>When your chain is one cell from your rival's chain or territory, it fizzes.</p>
 <h4>Challenges</h4><p>If the data says no, you can challenge. Look both players up on Wikipedia together, then agree whether to overrule.</p>
 <h4>Scoring</h4><p>Two halves, with a different player going first each time. Every chip you spend, including mistakes and retreats, adds a pentagon to your scale. 2–0 wins outright. At 1–1, fewer pentagons wins. If those are level too, a decider is played on zeroed scales.</p>
+<p class="fine">Spotted a mistake or have an idea? <button type="button" class="btn ghost" data-fb="feedback">Send feedback</button></p>
 <div class="legend"><i style="background:#ffd84d"></i> Gold safety zone <i style="background:#ffb1a6"></i> Power players (captain choices)</div></div>`,[['Got it',1]])}
 
 $('#setup').onsubmit=e=>{e.preventDefault();if($('input[name=mode]:checked').value==='online')hostOnline();else startMatch()};
@@ -278,7 +277,7 @@ async function attempt(side,id,key){
     if(cr.r==='overrule'){NET.send({t:'move',n:M.round,side,id,key,res:'use'});await commitMove(side,id,key,mkEntry('use'));return}
     toast(`${M.names[opp]} let the decision stand.`);go='accept'}
   if(go==='challenge'){
-    const r=await modal('Challenge: check Wikipedia',`<p>Look up both players, then agree between you whether <b>${esc(TYPE_NAME[type])}: ${esc(label)}</b> really links them.</p><div class="linkbtns"><a href="${wiki(A.w)}" target="_blank" rel="noopener">${esc(A.n)} ↗</a><a href="${wiki(B.w)}" target="_blank" rel="noopener">${esc(B.n)} ↗</a></div><p class="fine">The data comes from Wikipedia infoboxes and honours sections, so it can lag behind recent changes or miss details. If you both agree the link is valid, overrule it.</p>`,[['Overrule: the link is valid','overrule'],['Decision stands','stand',true]]);
+    const r=await modal('Challenge: check Wikipedia',`<p>Look up both players, then agree between you whether <b>${esc(TYPE_NAME[type])}: ${esc(label)}</b> really links them.</p><div class="linkbtns"><a href="${wiki(A.w)}" target="_blank" rel="noopener">${esc(A.n)} ↗</a><a href="${wiki(B.w)}" target="_blank" rel="noopener">${esc(B.n)} ↗</a></div><p class="fine"><button type="button" class="btn ghost" data-fb="error" data-a="${esc(A.n)}" data-b="${esc(B.n)}" data-c="${esc(TYPE_NAME[type]+': '+label)}">Report this link as a data error</button></p><p class="fine">The data comes from Wikipedia infoboxes and honours sections, so it can lag behind recent changes or miss details. If you both agree the link is valid, overrule it.</p>`,[['Overrule: the link is valid','overrule'],['Decision stands','stand',true]]);
     if(r==='overrule'){await commitMove(side,id,key,mkEntry('use'));return}
   }
   if(on)NET.send({t:'move',n:M.round,side,id,key,res:'miss'});
@@ -346,6 +345,15 @@ async function endMatch(w,why){
 }
 
 
+
+/* ---------- feedback (address is assembled only when clicked, so it is not in the page text) ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fb]');if(!b)return;e.preventDefault();
+  const to=['tristan.white','gmail.com'].join(String.fromCharCode(64));
+  let sub='Football Links feedback',body='Your feedback:\n\n\n\n(Data built '+D.meta.built+')';
+  if(b.dataset.fb==='error'){sub='Football Links: possible data error';body='Possible missing or wrong link.\nPlayer 1: '+b.dataset.a+'\nPlayer 2: '+b.dataset.b+'\nClaimed link: '+b.dataset.c+'\nWikipedia evidence (optional): \n\n(Data built '+D.meta.built+')'}
+  location.href='mailto:'+to+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);
+  toast('Opening your email app. If nothing opens, your device has no email app set up.',5000)});
+
 /* ---------- online play (peer to peer, no game server) ---------- */
 const NET={peer:null,conn:null,q:[],w:[],
   send(m){try{if(NET.conn&&NET.conn.open)NET.conn.send(m)}catch(e){}},
@@ -388,7 +396,7 @@ if(joinId){$('#setup').hidden=true;$('#joinBox').hidden=false;
 addEventListener('beforeunload',()=>NET.send({t:'bye'}));
 async function answerChallenge(m){
   const A=D.players[RD.board[RD.paths[m.side].at(-1)]],B=D.players[RD.board[m.id]],label=chipLabel(X,m.key),type=m.key[0];
-  const r=await modal('Challenge from '+M.names[m.side],`<p><b>${esc(M.names[m.side])}</b> says <b>${esc(A.n)}</b> and <b>${esc(B.n)}</b> are linked by <b>${esc(TYPE_NAME[type])}: ${esc(label)}</b>. The data does not show it.</p><div class="linkbtns"><a href="${wiki(A.w)}" target="_blank" rel="noopener">${esc(A.n)} ↗</a><a href="${wiki(B.w)}" target="_blank" rel="noopener">${esc(B.n)} ↗</a></div><p class="fine">Check Wikipedia, then decide. If you overrule, the link counts.</p>`,[['Overrule: the link is valid','overrule'],['Decision stands','stand',true]]);
+  const r=await modal('Challenge from '+M.names[m.side],`<p><b>${esc(M.names[m.side])}</b> says <b>${esc(A.n)}</b> and <b>${esc(B.n)}</b> are linked by <b>${esc(TYPE_NAME[type])}: ${esc(label)}</b>. The data does not show it.</p><div class="linkbtns"><a href="${wiki(A.w)}" target="_blank" rel="noopener">${esc(A.n)} ↗</a><a href="${wiki(B.w)}" target="_blank" rel="noopener">${esc(B.n)} ↗</a></div><p class="fine"><button type="button" class="btn ghost" data-fb="error" data-a="${esc(A.n)}" data-b="${esc(B.n)}" data-c="${esc(TYPE_NAME[type]+': '+label)}">Report this link as a data error</button></p><p class="fine">Check Wikipedia, then decide. If you overrule, the link counts.</p>`,[['Overrule: the link is valid','overrule'],['Decision stands','stand',true]]);
   NET.send({t:'chalres',n:M.round,r})}
 async function remoteTurn(){
   const s=RD.turn,rdr=RD;

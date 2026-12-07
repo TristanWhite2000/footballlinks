@@ -54,15 +54,14 @@
           <p id="inviteStatus" role="status" aria-live="polite"><b>Waiting for your friend to join…</b></p>
           <button class="btn primary big" type="button" id="btnKick" disabled>Kick off</button></div>
         <button class="btn primary big" type="submit" id="btnGo">Kick off</button>
-        <button class="btn ghost" type="button" id="btnShare">Copy a shareable board link</button>
-        <p class="fine" id="shareNote"></p>
       </form>
     </div>
     <div class="grid2">
       <div class="card"><h3>Results</h3><div id="history"><p class="fine">No matches saved yet.</p></div><button class="btn ghost small" id="clearHist" hidden>Clear saved results</button></div>
       <div class="card"><h3>About the data</h3>
         <p>Every link is checked against facts taken from <a href="https://www.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (career infoboxes and honours sections) and <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (head-coach tenures). Only senior national-team caps count, and only wins count as achievements.</p>
-        <p class="fine" id="dataInfo"></p></div>
+        <p class="fine" id="dataInfo"></p>
+        <p class="fine"><button type="button" class="btn ghost" data-fb="feedback">Send feedback</button></p></div>
     </div>
   </section>
 
@@ -108,6 +107,6 @@
 <div id="toast" class="toast" role="alert" hidden></div>
 <script src="core.js?v=3"></script>
 <script src="peerjs.min.js"></script>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Football Links – connect the pitch</title>
+<meta name="description" content="A two-player football connections game. Build a chain of footballers from one side of the board to the other, proving every link from Wikipedia data.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+<a class="skip" href="#main">Skip to game</a>
+<div id="live" class="sr" aria-live="polite" role="status"></div>
+<header class="top">
+  <div class="brand"><span class="ball" aria-hidden="true"></span><h1>Football <em>Links</em></h1></div>
+  <nav class="tools">
+    <button class="btn ghost" id="btnRules">How to play</button>
+    <button class="btn ghost" id="btnText" aria-label="Increase text size" title="Text size">A+</button>
+    <button class="btn ghost" id="btnMenu" hidden>Menu</button>
+  </nav>
+</header>
+<main id="main">
+  <section id="home" class="screen">
+    <div class="hero">
+      <div class="hero-text">
+        <p class="kicker">A game of two halves</p>
+        <h2>Cross the pitch.<br>Prove every link.</h2>
+        <p class="lede">Build a chain of footballers from your side of the board to your rival's. Two players share a club, a country, a manager or a trophy? Name it, and the chain grows. Get it wrong and you miss a turn.</p>
+      </div>
+      <form id="setup" class="card setup" autocomplete="off">
+        <h3>New match</h3>
+        <div class="mode" role="radiogroup" aria-label="Game mode">
+          <label><input type="radio" name="mode" value="2p" checked><span>Two players</span></label>
+          <label><input type="radio" name="mode" value="cpu"><span>Versus computer</span></label>
+        </div>
+        <div class="names">
+          <label class="nm red"><span>Red team</span><input id="nameRed" maxlength="18" placeholder="Player 1" value=""></label>
+          <button type="button" class="swap" id="swap" aria-label="Swap colours" title="Swap colours">⇄</button>
+          <label class="nm blue"><span>Blue team</span><input id="nameBlue" maxlength="18" placeholder="Player 2" value=""></label>
+        </div>
+        <label id="diffWrap" class="diff" hidden><span>Computer level</span>
+          <select id="difficulty"><option value="easy">Easy – makes mistakes</option><option value="normal" selected>Normal</option><option value="hard">Hard – never slips</option></select>
+        </label>
+        <button class="btn primary big" type="submit">Kick off</button>
+        <button class="btn ghost" type="button" id="btnShare">Copy a shareable board link</button>
+        <p class="fine" id="shareNote"></p>
+      </form>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>Results</h3><div id="history"><p class="fine">No matches saved yet.</p></div><button class="btn ghost small" id="clearHist" hidden>Clear saved results</button></div>
+      <div class="card"><h3>About the data</h3>
+        <p>Every link is checked against facts taken from <a href="https://www.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (career infoboxes and honours sections) and <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (head-coach tenures). Only senior national-team caps count, and only wins count as achievements.</p>
+        <p class="fine" id="dataInfo"></p></div>
+    </div>
+  </section>
+
+  <section id="game" class="screen" hidden>
+    <div class="hud">
+      <div class="score red"><span class="who" id="scoreNameRed">Red</span><b id="scoreRed">0</b></div>
+      <div class="center">
+        <div class="status" id="status"></div>
+        <div class="chips" id="chipBtns" role="group" aria-label="Choose how your players connect">
+          <button class="chipbtn" data-type="c"><img src="img/chips/club.png" alt=""><span>Club</span></button>
+          <button class="chipbtn" data-type="n"><img src="img/chips/country.png" alt=""><span>Country</span></button>
+          <button class="chipbtn" data-type="m"><img src="img/chips/managed_by.png" alt=""><span>Managed by</span></button>
+          <button class="chipbtn" data-type="h"><img src="img/chips/achievement.png" alt=""><span>Achievement</span></button>
+        </div>
+      </div>
+      <div class="score blue"><span class="who" id="scoreNameBlue">Blue</span><b id="scoreBlue">0</b></div>
+    </div>
+    <div class="claim" id="claim" hidden>
+      <div class="claimrow">
+        <span class="claimtype" id="claimType"></span>
+        <div class="combo">
+          <input id="claimInput" role="combobox" aria-expanded="false" aria-controls="claimList" aria-autocomplete="list" autocomplete="off" spellcheck="false">
+          <ul id="claimList" role="listbox" hidden></ul>
+        </div>
+        <button class="btn ghost" id="claimCancel">Cancel</button>
+      </div>
+      <p class="hint" id="claimHint"></p>
+    </div>
+    <div class="stage">
+      <figure class="coach red"><img id="coachRedImg" alt=""><figcaption id="coachRedCap"></figcaption></figure>
+      <div class="boardwrap"><svg id="board" role="application" aria-label="Playing board" preserveAspectRatio="xMidYMid meet"></svg></div>
+      <figure class="coach blue"><img id="coachBlueImg" alt=""><figcaption id="coachBlueCap"></figcaption></figure>
+    </div>
+    <div class="actions">
+      <button class="btn warn" id="btnBack" disabled>Go back a cell (miss turn)</button>
+      <button class="btn" id="btnHint" disabled aria-pressed="false">Show a link (costs an H)</button>
+      
+    </div>
+    <div class="scales" id="scales"></div>
+  </section>
+</main>
+<div id="modal" class="modal" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="mTitle"><h3 id="mTitle"></h3><div id="mBody"></div><div class="mbtns" id="mBtns"></div></div></div>
+<div id="toast" class="toast" role="alert" hidden></div>
+<script src="core.js?v=3"></script>
+<script src="app.js?v=9"></script>
+</body>
+</html>

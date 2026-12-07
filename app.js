@@ -346,13 +346,38 @@ async function endMatch(w,why){
 
 
 
-/* ---------- feedback (address is assembled only when clicked, so it is not in the page text) ---------- */
-document.addEventListener('click',e=>{const b=e.target.closest('[data-fb]');if(!b)return;e.preventDefault();
-  const to=['tristan.white','gmail.com'].join(String.fromCharCode(64));
-  let sub='Football Links feedback',body='Your feedback:\n\n\n\n(Data built '+D.meta.built+')';
-  if(b.dataset.fb==='error'){sub='Football Links: possible data error';body='Possible missing or wrong link.\nPlayer 1: '+b.dataset.a+'\nPlayer 2: '+b.dataset.b+'\nClaimed link: '+b.dataset.c+'\nWikipedia evidence (optional): \n\n(Data built '+D.meta.built+')'}
-  location.href='mailto:'+to+'?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);
-  toast('Opening your email app. If nothing opens, your device has no email app set up.',5000)});
+/* ---------- feedback (sent through a form service, so no email address appears in the page) ---------- */
+const FB_URL='https://formspree.io/f/mljndrdz';
+function openFeedback(d){
+  const isErr=d.fb==='error';
+  const ov=document.createElement('div');ov.className='modal';ov.style.zIndex=80;ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');
+  const ctx=isErr?`<p>Possible missing or wrong link:<br><b>${esc(d.a)}</b> and <b>${esc(d.b)}</b> – ${esc(d.c)}</p>`:'';
+  ov.innerHTML=`<div class="dialog"><h3>${isErr?'Report a data error':'Send feedback'}</h3>${ctx}
+   <label class="fine" for="fbMsg">${isErr?'Anything that helps, e.g. a Wikipedia link (optional)':'Your message'}</label>
+   <textarea id="fbMsg" rows="5" style="width:100%;font:inherit;padding:8px" maxlength="2000"></textarea>
+   <label class="fine" for="fbMail">Your email, only if you would like a reply (optional)</label>
+   <input id="fbMail" type="email" style="width:100%;font:inherit;padding:8px" maxlength="120" autocomplete="email">
+   <input id="fbHp" type="text" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+   <p id="fbSt" class="fine" role="status" aria-live="polite"></p>
+   <div class="mbtns"><button type="button" class="btn" id="fbSend">Send</button><button type="button" class="btn alt" id="fbCancel">Cancel</button></div></div>`;
+  document.body.appendChild(ov);const close=()=>{ov.remove();document.removeEventListener('keydown',esc_)};
+  const esc_=e=>{if(e.key==='Escape')close()};document.addEventListener('keydown',esc_);
+  ov.querySelector('#fbCancel').onclick=close;ov.querySelector('#fbMsg').focus();
+  ov.querySelector('#fbSend').onclick=async()=>{
+    const msg=ov.querySelector('#fbMsg').value.trim(),mail=ov.querySelector('#fbMail').value.trim(),st=ov.querySelector('#fbSt');
+    if(!isErr&&!msg){st.textContent='Please type a message first.';return}
+    if(ov.querySelector('#fbHp').value){close();return}
+    st.textContent='Sending…';ov.querySelector('#fbSend').disabled=true;
+    const body={type:isErr?'Data error report':'Feedback',message:msg||'(no message)',version:'data '+D.meta.built,page:location.href,_subject:'Football Links: '+(isErr?'possible data error':'feedback')};
+    if(mail)body.email=mail;
+    if(isErr){body.player1=d.a;body.player2=d.b;body.claimed_link=d.c}
+    try{const r=await fetch(FB_URL,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)});
+      if(!r.ok)throw new Error(r.status);
+      ov.querySelector('.dialog').innerHTML='<h3>Thank you</h3><p>Your '+(isErr?'report':'feedback')+' has been sent.</p><div class="mbtns"><button type="button" class="btn" id="fbDone">Close</button></div>';
+      const dn=ov.querySelector('#fbDone');dn.onclick=close;dn.focus();live('Feedback sent. Thank you.')}
+    catch(e){st.textContent='Sorry, that did not send. Check your connection and try again.';ov.querySelector('#fbSend').disabled=false}};
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fb]');if(!b)return;e.preventDefault();openFeedback({...b.dataset})});
 
 /* ---------- online play (peer to peer, no game server) ---------- */
 const NET={peer:null,conn:null,q:[],w:[],

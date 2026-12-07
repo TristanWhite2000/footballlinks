@@ -7,7 +7,7 @@
 <meta name="description" content="A two-player football connections game. Build a chain of footballers from one side of the board to the other, proving every link from Wikipedia data.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <a class="skip" href="#main">Skip to game</a>
@@ -16,6 +16,7 @@
   <div class="brand"><span class="ball" aria-hidden="true"></span><h1>Football <em>Links</em></h1></div>
   <nav class="tools">
     <button class="btn ghost" id="btnRules">How to play</button>
+    <button class="btn ghost" type="button" data-fb="feedback">Feedback</button>
     <button class="btn ghost" id="btnText" aria-label="Increase text size" title="Text size">A+</button>
     <button class="btn ghost" id="btnMenu" hidden>Menu</button>
   </nav>
@@ -36,16 +37,16 @@
       <form id="setup" class="card setup" autocomplete="off">
         <h3>New match</h3>
         <div class="mode" role="radiogroup" aria-label="Game mode">
-          <label><input type="radio" name="mode" value="2p" checked><span>Two players</span></label>
-          <label><input type="radio" name="mode" value="cpu"><span>Versus computer</span></label>
+          <label><input type="radio" name="mode" value="cpu" checked><span>Versus computer</span></label>
           <label><input type="radio" name="mode" value="online"><span>Friend online</span></label>
+          <label><input type="radio" name="mode" value="2p"><span>Two players</span></label>
         </div>
         <div class="names">
           <label class="nm red"><span>Red team</span><input id="nameRed" maxlength="18" placeholder="Player 1" value=""></label>
           <button type="button" class="swap" id="swap" aria-label="Swap colours" title="Swap colours">⇄</button>
           <label class="nm blue"><span>Blue team</span><input id="nameBlue" maxlength="18" placeholder="Player 2" value=""></label>
         </div>
-        <label id="diffWrap" class="diff" hidden><span>Computer level</span>
+        <label id="diffWrap" class="diff"><span>Computer level</span>
           <select id="difficulty"><option value="easy">Easy – makes mistakes</option><option value="normal" selected>Normal</option><option value="hard">Hard – never slips</option></select>
         </label>
         <p class="fine" id="onlineHelp" hidden>You play Red (player one). Create an invite link and send it to your friend. They enter their own name and play Blue.</p>
@@ -61,7 +62,7 @@
       <div class="card"><h3>About the data</h3>
         <p>Every link is checked against facts taken from <a href="https://www.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a> (career infoboxes and honours sections) and <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (head-coach tenures). Only senior national-team caps count, and only wins count as achievements.</p>
         <p class="fine" id="dataInfo"></p>
-        <p class="fine"><button type="button" class="btn ghost" data-fb="feedback">Send feedback</button></p></div>
+        <h4 class="fbh">Feedback</h4><p>Spotted a mistake or have an idea? <button type="button" class="btn fb" data-fb="feedback">Send feedback</button></p></div>
     </div>
   </section>
 
@@ -107,6 +108,6 @@
 <div id="toast" class="toast" role="alert" hidden></div>
 <script src="core.js?v=3"></script>
 <script src="peerjs.min.js"></script>
-<script src="app.js?v=12"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

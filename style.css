@@ -141,3 +141,5 @@ a{color:var(--gold)}
  .topbar{flex-wrap:wrap}
 }
 #btnHint{background:#fff3c4;color:#1b3a1b;border:2px solid #e0b400;margin-left:8px}#btnHint.on{background:#ffd23f;box-shadow:0 0 0 3px #fff}#btnHint:disabled{opacity:.5}
+
+.btn.fb{background:var(--green);color:#fff;border-color:var(--green)}.btn.fb:hover{filter:brightness(1.1)}.rules h4.fbh{margin-top:14px}

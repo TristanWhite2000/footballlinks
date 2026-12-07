@@ -1,0 +1,21 @@
+name: Refresh player data
+on:
+  schedule: [{cron: "0 5 * * 1"}]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install requests openpyxl
+      - name: Run pipeline
+        working-directory: data-pipeline
+        run: for s in resolve fetch1 fetch2 parse honours canon coaches fetch3 coach_ten finalize post; do python $s.py; done
+      - name: Commit if changed
+        run: |
+          git config user.name "data-bot"; git config user.email "bot@users.noreply.github.com"
+          git add -A; git diff --cached --quiet || (git commit -m "Weekly data refresh" && git push)

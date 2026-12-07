@@ -358,7 +358,7 @@ function openFeedback(d){
    <label class="fine" for="fbMail">Your email, only if you would like a reply (optional)</label>
    <input id="fbMail" type="email" style="width:100%;font:inherit;padding:8px" maxlength="120" autocomplete="email">
    <input id="fbHp" type="text" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
-   <p class="fine">Your message, and your email if you add one, is sent through the form service <a href="https://formspree.io/legal/privacy-policy" target="_blank" rel="noopener">Formspree</a>, which stores it on servers that may be outside the UK and EU. I will only use it to read your feedback and, if you gave an email, to reply to you. I will not sell it or share it with anyone else. Nothing else about you is collected by this game.</p>
+   <p class="fine">Your message, and your email if you add one, is sent through the form service <a href="https://formspree.io/legal/privacy-policy" target="_blank" rel="noopener">Formspree</a>, which stores it on servers that may be outside the UK and EU. I will only use it to read your feedback and, if you gave an email, to reply to you. I will not sell it or share it with anyone else. Nothing else about you is collected by this game. See the <a href="privacy.html" target="_blank" rel="noopener">privacy notice</a>.</p>
    <p id="fbSt" class="fine" role="status" aria-live="polite"></p>
    <div class="mbtns"><button type="button" class="btn" id="fbSend">Send</button><button type="button" class="btn alt" id="fbCancel">Cancel</button></div></div>`;
   document.body.appendChild(ov);const close=()=>{ov.remove();document.removeEventListener('keydown',esc_)};

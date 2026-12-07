@@ -31,14 +31,14 @@ let seedBase=+qs.get('seed')||0;
 if(qs.get('r'))$('#nameRed').value=qs.get('r');if(qs.get('b'))$('#nameBlue').value=qs.get('b');
 if(seedBase)$('#shareNote').textContent='Shared board loaded: you will get exactly the same coaches and boards as whoever sent you this link.';
 $('#dataInfo').textContent=`Data built ${D.meta.built}: ${D.players.length} players, ${D.clubs.length} clubs, ${D.nations.length} nations, ${D.coaches.length} head coaches, ${D.honours.length} achievements.`;
-$$('input[name=mode]').forEach(i=>i.onchange=()=>{$('#diffWrap').hidden=$('input[name=mode]:checked').value!=='cpu'});
+$$('input[name=mode]').forEach(i=>i.onchange=()=>{const v=$('input[name=mode]:checked').value;$('#diffWrap').hidden=v!=='cpu';const o=v==='online';$('#nameBlue').closest('label').hidden=o;$('#swap').hidden=o;$('#onlineHelp').hidden=!o;$('#btnGo').textContent=o?'Create invite link':'Kick off';$('#btnShare').hidden=o});
 $('#swap').onclick=()=>{const a=$('#nameRed'),b=$('#nameBlue');[a.value,b.value]=[b.value,a.value]};
 $('#btnShare').onclick=async()=>{const s=seedBase||Math.floor(Math.random()*1e9);const u=new URL(location.href);u.search='';u.searchParams.set('seed',s);if($('#nameRed').value)u.searchParams.set('r',$('#nameRed').value);if($('#nameBlue').value)u.searchParams.set('b',$('#nameBlue').value);
-  try{await navigator.clipboard.writeText(u.href);$('#shareNote').textContent='Link copied. Anyone opening it gets the same coaches and boards. (Live remote play needs a game server, which is not part of this version.)'}catch{$('#shareNote').textContent=u.href}};
+  try{await navigator.clipboard.writeText(u.href);$('#shareNote').textContent='Link copied. Anyone opening it gets the same coaches and boards.'}catch{$('#shareNote').textContent=u.href}};
 $('#clearHist').onclick=()=>{store.clear();renderHistory()};
 $('#btnText').onclick=()=>{const c=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs'))||16;document.documentElement.style.setProperty('--fs',(c>=22?16:c+2)+'px')};
 $('#btnRules').onclick=rules;
-$('#btnMenu').onclick=async()=>{if(await modal('Leave match?','<p>The current match will be abandoned.</p>',[['Keep playing',false],['Leave',true,true]])){location.href=location.pathname}};
+$('#btnMenu').onclick=async()=>{if(await modal('Leave match?','<p>The current match will be abandoned.</p>',[['Keep playing',false],['Leave',true,true]])){NET.send({t:'bye'});location.href=location.pathname}};
 function rules(){modal('How to play',`<div class="rules">
 <h4>Goal</h4><p>Build a chain of footballers from your captain on your side to your rival's side of the board. Reaching any gold cell on the far side, or touching your rival's chain, wins the game.</p>
 <h4>Your move</h4><ul><li>Press a chip: <b>Club</b>, <b>Country</b>, <b>Managed by</b> or <b>Achievement</b>.</li><li>Type and pick the name that links your latest player to a neighbour, then click that neighbour.</li><li>Right: the cell turns your colour. Wrong: you miss your turn.</li><li>Chips are never used up: you and your rival can choose the same club, country, manager or achievement as often as you like.</li><li>Only wins count for achievements. Runners-up do not. Only senior international caps count. Managers must have been head coach.</li><li>Not sure? Press <b>Show a link</b>, then click a neighbouring player. The game shows one valid chip for that pair, but adds a pentagon marked <b>H</b> to your scales. You can then still make your move.</li><li>Fizzing: when your latest player is one cell away from the rival chain or gold zone, your chain fizzes and you get another go straight away, to try to take over. If you get it wrong, the turn passes to your rival as normal.</li><li>Stuck? Go back a cell and miss a turn.</li></ul>
@@ -47,16 +47,16 @@ function rules(){modal('How to play',`<div class="rules">
 <h4>Scoring</h4><p>Two halves, with a different player going first each time. Every chip you spend, including mistakes and retreats, adds a pentagon to your scale. 2–0 wins outright. At 1–1, fewer pentagons wins. If those are level too, a decider is played on zeroed scales.</p>
 <div class="legend"><i style="background:#ffd84d"></i> Gold safety zone <i style="background:#ffb1a6"></i> Power players (captain choices)</div></div>`,[['Got it',1]])}
 
-$('#setup').onsubmit=e=>{e.preventDefault();startMatch()};
+$('#setup').onsubmit=e=>{e.preventDefault();if($('input[name=mode]:checked').value==='online')hostOnline();else startMatch()};
 renderHistory();
 
 /* ---------- match state ---------- */
 let M=null,RD=null,busy=false,claim=null,hintMode=false;
-function startMatch(){
-  const mode=$('input[name=mode]:checked').value;
-  const nr=$('#nameRed').value.trim()||(mode==='cpu'?'You':'Player 1');
-  const nb=$('#nameBlue').value.trim()||(mode==='cpu'?'Computer':'Player 2');
-  M={mode,names:{red:nr,blue:mode==='cpu'?(nb==='Player 2'?'Computer':nb):nb},cpuSide:mode==='cpu'?'blue':null,diff:$('#difficulty').value,seed:seedBase||Math.floor(Math.random()*1e9),
+function startMatch(on){
+  const mode=on?'online':$('input[name=mode]:checked').value;
+  const nr=on?on.red:$('#nameRed').value.trim()||(mode==='cpu'?'You':'Player 1');
+  const nb=on?on.blue:$('#nameBlue').value.trim()||(mode==='cpu'?'Computer':'Player 2');
+  M={mode,names:{red:nr,blue:mode==='cpu'?(nb==='Player 2'?'Computer':nb):nb},cpuSide:mode==='cpu'?'blue':null,diff:$('#difficulty').value,seed:on?on.seed:seedBase||Math.floor(Math.random()*1e9),mySide:on?on.mySide:null,
     round:0,wins:{red:0,blue:0},chips:{red:[],blue:[]},usedCoaches:[],firstSeq:[],saved:false,decider:false};
   $('#home').hidden=true;$('#game').hidden=false;$('#btnMenu').hidden=false;
   $('#scoreNameRed').textContent=M.names.red;$('#scoreNameBlue').textContent=M.names.blue;
@@ -108,11 +108,12 @@ async function playRound(){
 async function chooseCaptain(side){
   RD.pickSide=side;drawBoard();
   const powers=GEO.cells.filter(c=>c.zone==='power'&&c.side===side);
+  if(M.mode==='online'&&side!==M.mySide){status(`<span class="tag ${side}">${esc(M.names[side])}</span> is choosing a captain…`);const m=await NET.recv(m=>m.t==='cap'&&m.n===M.round&&m.side===side);setCaptain(side,m.id);return}
   if(M.cpuSide===side){status(`${esc(M.names[side])} is choosing a captain…`);await sleep(1200);
     const start=RD.routes[side].path[0];setCaptain(side,start);return}
   status(`<span class="tag ${side}">${esc(M.names[side])}</span> choose your captain: click one of the highlighted power players`);
   live(`${M.names[side]}, choose your captain.`);
-  const id=await new Promise(res=>RD.pickResolve=res);setCaptain(side,id);
+  const id=await new Promise(res=>RD.pickResolve=res);if(M.mode==='online')NET.send({t:'cap',n:M.round,side,id});setCaptain(side,id);
 }
 function setCaptain(side,id){RD.captain[side]=id;RD.owner[id]=side;RD.paths[side]=[id];RD.pickSide=null;RD.pickResolve=null;
   GEO.cells.filter(c=>c.zone==='power'&&c.side===side&&c.id!==id).forEach(c=>RD.owner[c.id]='locked');
@@ -182,11 +183,12 @@ function updateAll(){drawBoard();drawScales();updateScores();renderBurned()}
 function renderBurned(){}
 
 /* ---------- turns ---------- */
-const isHuman=side=>M.cpuSide!==side;
+const isHuman=side=>M.mode==='online'?side===M.mySide:M.cpuSide!==side;
 function setChipsEnabled(on){$$('.chipbtn').forEach(b=>{b.disabled=!on;b.classList.remove('sel')});closeClaim()}
 function nextTurn(){
   if(RD.over)return;const s=RD.turn;
   updateAll();
+  if(!isHuman(s)&&M.mode==='online'){setChipsEnabled(false);$('#btnBack').disabled=true;$('#btnHint').disabled=true;hintMode=false;$('#btnHint').classList.remove('on');status(`<span class="tag ${s}">${esc(M.names[s])}</span> is playing… waiting for their move`);remoteTurn();return}
   if(!isHuman(s)){status(`<span class="tag ${s}">${esc(M.names[s])}</span> is thinking…`);setChipsEnabled(false);$('#btnBack').disabled=true;$('#btnHint').disabled=true;hintMode=false;$('#btnHint').classList.remove('on');setTimeout(cpuMove,fast?50:1300);return}
   status(`<span class="tag ${s}">${esc(M.names[s])}</span>${nearSide(s)?' · <b>fizzing</b> – one cell from the other chain!':'’s turn'}: pick a chip`);
   setChipsEnabled(true);$('#btnBack').disabled=false;$('#btnHint').disabled=false;
@@ -238,6 +240,7 @@ async function useHint(side,id){
   const hd=RD.paths[side].at(-1),a=D.players[RD.board[hd]].n,b=D.players[RD.board[id]].n;
   const ks=X.shared(RD.board[hd],RD.board[id]);hintMode=false;$('#btnHint').classList.remove('on');
   const k=ks.length?ks[Math.floor(Math.random()*ks.length)]:null;
+  if(M.mode==='online')NET.send({t:'hint',n:M.round,side,type:k?k[0]:null});
   M.chips[side].push({type:k?k[0]:null,kind:'hint',title:'Hint used'+(k?`: ${TYPE_NAME[k[0]]}: ${chipLabel(X,k)}`:' (no link found)')});RD.roundChips[side]++;
   const msg=k?`Hint: ${a} and ${b} share ${TYPE_NAME[k[0]]}: ${chipLabel(X,k)}.`:`Hint: no link between ${a} and ${b} is recorded in the data.`;
   updateAll();status(`<span class="tag ${side}">${esc(M.names[side])}</span>: ${esc(msg)} Now choose a chip and click the player.`);toast(msg,6000);live(msg)}
@@ -263,15 +266,26 @@ async function attempt(side,id,key){
   const label=chipLabel(X,key),type=key[0];
   const mkEntry=kind=>({type,kind,title:`${TYPE_NAME[type]}: ${label}${kind==='miss'?' (wrong)':''}`});
   closeClaim();
-  if(ok){await commitMove(side,id,key,mkEntry('use'));return}
+  const on=M.mode==='online';
+  if(ok){if(on)NET.send({t:'move',n:M.round,side,id,key,res:'use'});await commitMove(side,id,key,mkEntry('use'));return}
   // invalid
   const A=D.players[pa],B=D.players[pb];
   let go=await modal('Not found in the data',`<p><b>${esc(A.n)}</b> and <b>${esc(B.n)}</b> are not both recorded under <b>${esc(TYPE_NAME[type])}: ${esc(label)}</b>.</p><p>You can accept the decision and miss your turn, or challenge it and check Wikipedia together.</p>`,[['Accept – miss a turn','accept'],['Challenge the decision','challenge',true]]);
+  if(go==='challenge'&&on){
+    const opp=other(side);NET.send({t:'chal',n:M.round,side,id,key});
+    status(`Challenge sent. Waiting for <b>${esc(M.names[opp])}</b> to decide. Check Wikipedia: <a href="${wiki(A.w)}" target="_blank" rel="noopener">${esc(A.n)} ↗</a> <a href="${wiki(B.w)}" target="_blank" rel="noopener">${esc(B.n)} ↗</a>`);
+    const cr=await NET.recv(m=>m.t==='chalres'&&m.n===M.round);
+    if(cr.r==='overrule'){NET.send({t:'move',n:M.round,side,id,key,res:'use'});await commitMove(side,id,key,mkEntry('use'));return}
+    toast(`${M.names[opp]} let the decision stand.`);go='accept'}
   if(go==='challenge'){
     const r=await modal('Challenge: check Wikipedia',`<p>Look up both players, then agree between you whether <b>${esc(TYPE_NAME[type])}: ${esc(label)}</b> really links them.</p><div class="linkbtns"><a href="${wiki(A.w)}" target="_blank" rel="noopener">${esc(A.n)} ↗</a><a href="${wiki(B.w)}" target="_blank" rel="noopener">${esc(B.n)} ↗</a></div><p class="fine">The data comes from Wikipedia infoboxes and honours sections, so it can lag behind recent changes or miss details. If you both agree the link is valid, overrule it.</p>`,[['Overrule: the link is valid','overrule'],['Decision stands','stand',true]]);
     if(r==='overrule'){await commitMove(side,id,key,mkEntry('use'));return}
   }
-  RD.used.set(key,side);M.chips[side].push(mkEntry('miss'));RD.roundChips[side]++;
+  if(on)NET.send({t:'move',n:M.round,side,id,key,res:'miss'});
+  await missTurn(side,key,mkEntry('miss'));
+}
+async function missTurn(side,key,entry){
+  RD.used.set(key,side);M.chips[side].push(entry);RD.roundChips[side]++;
   toast(`${M.names[side]} misses a turn.`);RD.turn=other(side);updateAll();await sleep(300);nextTurn();
 }
 async function commitMove(side,id,key,entry){
@@ -297,6 +311,7 @@ $('#btnBack').onclick=async()=>{
   if(!RD||RD.over||busy||RD.phase!=='play'||!isHuman(RD.turn))return;
   const side=RD.turn;await retreat(side)};
 async function retreat(side){
+  if(M.mode==='online'&&side===M.mySide)NET.send({t:'back',n:M.round,side});
   const p=RD.paths[side];
   if(p.length>1){const id=p.pop();RD.owner[id]=null}
   M.chips[side].push({type:'c',kind:'back',title:'Went back a cell / passed'});RD.roundChips[side]++;
@@ -322,11 +337,70 @@ async function finish(side,id){
   await modal('Level on everything',`<p>1–1 and ${r} chips each. Time for a decider on zeroed scales. The first player is chosen by the toss of a coin.</p>`,[['Play the decider',1]]);
   M.decider=true;M.round=2;M.chips={red:[],blue:[]};M.usedCoaches=[...M.usedCoaches];return playRound()}
 async function endMatch(w,why){
+  M.finished=true;
   const r=total('red'),b=total('blue');
   if(!M.saved){M.saved=true;store.add({date:new Date().toLocaleDateString('en-GB'),red:M.names.red,blue:M.names.blue,mode:M.mode,sr:M.wins.red,sb:M.wins.blue,cr:r,cb:b,winner:M.names[w]})}
-  const x=await modal('Full time',`<p style="font-size:1.4rem"><b>${esc(M.names[w])}</b> wins the match.</p><p>${esc(why)}.</p><p>Final score ${M.wins.red}–${M.wins.blue}. Chips: ${esc(M.names.red)} ${r}, ${esc(M.names.blue)} ${b}. The result has been saved on this device.</p>`,[['Play again',1],['Back to menu',0,true]]);
+  const x=await modal('Full time',`<p style="font-size:1.4rem"><b>${esc(M.names[w])}</b> wins the match.</p><p>${esc(why)}.</p><p>Final score ${M.wins.red}–${M.wins.blue}. Chips: ${esc(M.names.red)} ${r}, ${esc(M.names.blue)} ${b}. The result has been saved on this device.</p>`,M.mode==='online'?[['Back to menu',0,true]]:[['Play again',1],['Back to menu',0,true]]);
   if(x){const keep=M;seedBase=0;M={...keep,seed:Math.floor(Math.random()*1e9),round:0,wins:{red:0,blue:0},chips:{red:[],blue:[]},usedCoaches:[],firstSeq:[],saved:false,decider:false};updateScores();playRound()}
   else location.href=location.pathname;
+}
+
+
+/* ---------- online play (peer to peer, no game server) ---------- */
+const NET={peer:null,conn:null,q:[],w:[],
+  send(m){try{if(NET.conn&&NET.conn.open)NET.conn.send(m)}catch(e){}},
+  push(m){const i=NET.w.findIndex(x=>x.f(m));if(i>=0){NET.w.splice(i,1)[0].r(m)}else NET.q.push(m)},
+  recv(f){const i=NET.q.findIndex(f);if(i>=0)return Promise.resolve(NET.q.splice(i,1)[0]);return new Promise(r=>NET.w.push({f,r}))}};
+function netGone(){if(M&&M.finished)return;if(NET.gone)return;NET.gone=true;
+  modal('Your friend has left','<p>The connection to the other player was lost, so the match cannot continue.</p>',[['Back to menu',1,true]]).then(()=>location.href=location.pathname)}
+function netData(m){if(!m)return;if(m.t==='bye'){netGone();return}NET.push(m);onNetMsg(m)}
+let joinedName=null;
+function onNetMsg(m){
+  if(m.t==='hello'&&NET.host){joinedName=(m.name||'Player 2').slice(0,18);NET.send({t:'welcome',red:NET.hostName});
+    $('#inviteStatus').innerHTML=`<b>${esc(joinedName)}</b> has joined as Blue. Press Kick off when you are both ready.`;$('#btnKick').disabled=false;live(joinedName+' has joined.')}
+  if(m.t==='welcome'&&!NET.host){$('#joinStatus').innerHTML=`Connected. You play Blue against <b>${esc(m.red)}</b> (Red). Waiting for ${esc(m.red)} to kick off…`;NET.hostName=m.red}
+  if(m.t==='start'&&!NET.host){seedBase=m.seed;startMatch({red:m.red,blue:m.blue,seed:m.seed,mySide:'blue'})}
+  if(m.t==='chal'&&M&&M.mode==='online'&&RD&&m.n===M.round)answerChallenge(m);
+}
+function hookConn(c){NET.conn=c;c.on('data',netData);c.on('close',netGone);c.on('error',()=>{});}
+function hostOnline(){
+  if(typeof Peer==='undefined'){toast('Online play could not load. Check your connection and refresh.',5000);return}
+  const nm=$('#nameRed').value.trim()||'Player 1';NET.host=true;NET.hostName=nm;const seed=seedBase||Math.floor(Math.random()*1e9);
+  const id='fl'+Math.random().toString(36).slice(2,10);
+  $('#btnGo').hidden=true;$('#inviteBox').hidden=false;$('#inviteStatus').innerHTML='<b>Creating your invite link…</b>';
+  const p=NET.peer=new Peer(id);
+  p.on('open',()=>{const u=new URL(location.href);u.search='';u.searchParams.set('join',id);$('#inviteLink').value=u.href;
+    $('#inviteStatus').innerHTML='<b>Waiting for your friend to join…</b> Send them the link and keep this page open.';
+    $('#btnCopyInvite').onclick=async()=>{try{await navigator.clipboard.writeText(u.href);toast('Invite link copied.')}catch{$('#inviteLink').select()}}});
+  p.on('connection',c=>{if(NET.conn){c.close();return}hookConn(c)});
+  p.on('error',e=>{$('#inviteStatus').innerHTML='<b>Could not set up online play ('+esc(e.type||'error')+').</b> Refresh and try again.'});
+  $('#btnKick').onclick=()=>{if(!joinedName)return;const names={red:nm,blue:joinedName};NET.send({t:'start',seed,red:nm,blue:joinedName});startMatch({...names,seed,mySide:'red'})};
+}
+const joinId=qs.get('join');
+if(joinId){$('#setup').hidden=true;$('#joinBox').hidden=false;
+  $('#btnJoin').onclick=()=>{
+    if(typeof Peer==='undefined'){toast('Online play could not load. Refresh and try again.',5000);return}
+    const nm=$('#joinName').value.trim()||'Player 2';$('#btnJoin').disabled=true;$('#joinStatus').textContent='Connecting…';
+    const p=NET.peer=new Peer();let ok=false;
+    p.on('open',()=>{const c=p.connect(joinId,{reliable:true});hookConn(c);c.on('open',()=>{ok=true;c.send({t:'hello',name:nm})})});
+    p.on('error',e=>{$('#joinStatus').innerHTML='Could not reach the host. Ask them to keep their page open, or send a new link.';$('#btnJoin').disabled=false});
+    setTimeout(()=>{if(!ok&&!NET.gone){$('#joinStatus').innerHTML='Still connecting. If this takes more than a few seconds, ask the host for a fresh link.';$('#btnJoin').disabled=false}},15000)}}
+addEventListener('beforeunload',()=>NET.send({t:'bye'}));
+async function answerChallenge(m){
+  const A=D.players[RD.board[RD.paths[m.side].at(-1)]],B=D.players[RD.board[m.id]],label=chipLabel(X,m.key),type=m.key[0];
+  const r=await modal('Challenge from '+M.names[m.side],`<p><b>${esc(M.names[m.side])}</b> says <b>${esc(A.n)}</b> and <b>${esc(B.n)}</b> are linked by <b>${esc(TYPE_NAME[type])}: ${esc(label)}</b>. The data does not show it.</p><div class="linkbtns"><a href="${wiki(A.w)}" target="_blank" rel="noopener">${esc(A.n)} ↗</a><a href="${wiki(B.w)}" target="_blank" rel="noopener">${esc(B.n)} ↗</a></div><p class="fine">Check Wikipedia, then decide. If you overrule, the link counts.</p>`,[['Overrule: the link is valid','overrule'],['Decision stands','stand',true]]);
+  NET.send({t:'chalres',n:M.round,r})}
+async function remoteTurn(){
+  const s=RD.turn,rdr=RD;
+  while(true){
+    const m=await NET.recv(m=>m.n===M.round&&m.side===s&&(m.t==='hint'||m.t==='back'||m.t==='move'));
+    if(RD!==rdr||RD.over)return;
+    if(m.t==='hint'){M.chips[s].push({type:m.type,kind:'hint',title:'Hint used'});RD.roundChips[s]++;updateAll();toast(`${M.names[s]} used a hint.`);continue}
+    if(m.t==='back'){await retreat(s);return}
+    const type=m.key[0],label=chipLabel(X,m.key);
+    const entry={type,kind:m.res==='use'?'use':'miss',title:`${TYPE_NAME[type]}: ${label}${m.res==='use'?'':' (wrong)'}`};
+    if(m.res==='use')await commitMove(s,m.id,m.key,entry);else await missTurn(s,m.key,entry);
+    return}
 }
 
 /* ---------- computer ---------- */
@@ -374,5 +448,5 @@ async function cpuFail(side,n,key){
   RD.turn=other(side);updateAll();await sleep(500);nextTurn()}
 
 // test hooks
-window.__FL={get M(){return M},get RD(){return RD},fast:v=>fast=v,cpuMove,get GEO(){return GEO},cellClick,X,D};
+window.__FL={move:(id,key)=>{claim={type:key[0],key};return cellClick(id)},get NET(){return NET},get M(){return M},get RD(){return RD},fast:v=>fast=v,cpuMove,get GEO(){return GEO},cellClick,X,D};
 })();

@@ -22,6 +22,11 @@
 </header>
 <main id="main">
   <section id="home" class="screen">
+      <div id="joinBox" class="card setup" hidden><h3>You have been invited to a match</h3>
+        <p>You will play <b>Blue</b> (player two). Enter your name, then wait for your friend to kick off.</p>
+        <label class="nm blue"><span>Your name</span><input id="joinName" maxlength="18" placeholder="Player 2"></label>
+        <button class="btn primary big" type="button" id="btnJoin">Join the match</button>
+        <p id="joinStatus" role="status" aria-live="polite"></p></div>
     <div class="hero">
       <div class="hero-text">
         <p class="kicker">A game of two halves</p>
@@ -33,6 +38,7 @@
         <div class="mode" role="radiogroup" aria-label="Game mode">
           <label><input type="radio" name="mode" value="2p" checked><span>Two players</span></label>
           <label><input type="radio" name="mode" value="cpu"><span>Versus computer</span></label>
+          <label><input type="radio" name="mode" value="online"><span>Friend online</span></label>
         </div>
         <div class="names">
           <label class="nm red"><span>Red team</span><input id="nameRed" maxlength="18" placeholder="Player 1" value=""></label>
@@ -42,7 +48,12 @@
         <label id="diffWrap" class="diff" hidden><span>Computer level</span>
           <select id="difficulty"><option value="easy">Easy – makes mistakes</option><option value="normal" selected>Normal</option><option value="hard">Hard – never slips</option></select>
         </label>
-        <button class="btn primary big" type="submit">Kick off</button>
+        <p class="fine" id="onlineHelp" hidden>You play Red (player one). Create an invite link and send it to your friend. They enter their own name and play Blue.</p>
+        <div id="inviteBox" hidden><label class="fine">Invite link (keep this page open until your friend joins)<input id="inviteLink" readonly style="width:100%"></label>
+          <button class="btn" type="button" id="btnCopyInvite">Copy invite link</button>
+          <p id="inviteStatus" role="status" aria-live="polite"><b>Waiting for your friend to join…</b></p>
+          <button class="btn primary big" type="button" id="btnKick" disabled>Kick off</button></div>
+        <button class="btn primary big" type="submit" id="btnGo">Kick off</button>
         <button class="btn ghost" type="button" id="btnShare">Copy a shareable board link</button>
         <p class="fine" id="shareNote"></p>
       </form>
@@ -96,6 +107,7 @@
 <div id="modal" class="modal" hidden><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="mTitle"><h3 id="mTitle"></h3><div id="mBody"></div><div class="mbtns" id="mBtns"></div></div></div>
 <div id="toast" class="toast" role="alert" hidden></div>
 <script src="core.js?v=3"></script>
-<script src="app.js?v=9"></script>
+<script src="peerjs.min.js"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
